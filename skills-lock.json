@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "skills": {
+    "endfield-ui": {
+      "source": "hhikr/endfield-ui-skill",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "4ccfc7ef9236c45508509e67e77c0f99db9ae31da626bbf0496ebbd168e3ddd8"
+    }
+  }
+}

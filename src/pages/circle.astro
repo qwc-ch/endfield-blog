@@ -1,0 +1,23 @@
+---
+// 朋友圈外壳：友链 RSS 在构建时聚合（与 /circle.json 共享 12 小时缓存），
+// 数据直接烘进 island 的初始 HTML，浏览器不再拉接口。
+import Layout from '../layouts/Layout.astro';
+import CirclePage from '#lib/components/pages/CirclePage.svelte';
+import { friendsConfig } from '#config';
+import { aggregateCircle, type CircleFriend } from '#lib/circle';
+import { deployTarget } from '#lib/deploy';
+
+const friends: CircleFriend[] = friendsConfig
+	.filter((f) => f.enabled !== false && f.rss)
+	.map((f) => ({ rss: f.rss as string, author: f.title, avatar: f.imgurl }));
+
+const data = await aggregateCircle(friends);
+---
+
+<Layout
+	title="朋友圈"
+	description={`友链们最近在写什么，共收录 ${data.article_data.length} 篇。`}
+	path="/circle/"
+>
+	<CirclePage data={data} {deployTarget} client:load />
+</Layout>

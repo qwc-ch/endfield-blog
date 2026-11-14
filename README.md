@@ -14,15 +14,28 @@
 | --- | --- |
 | ![关于](docs/preview-about-light.png) | ![手机（390px）](docs/preview-mobile-home.png) |
 
-用 Vite + SvelteKit + Tailwind CSS 重做的个人博客，界面是一套"工业手册"的味道：纸底墨线、一种黄色高亮、切角按钮、真实编号。
+用 Astro + Svelte + Tailwind CSS 重做的个人博客，[@swup/astro](https://swup.js.org/) 做无刷新切页。界面是一套"工业手册"的味道：纸底墨线、一种黄色高亮、切角按钮、真实编号。
 
 ```sh
 pnpm install      # 装依赖
 pnpm dev          # 开发服务器
 pnpm build        # 静态导出到 build/
 pnpm preview      # 本地预览 build/
-pnpm check        # 类型检查
+pnpm check        # astro check 类型检查
 ```
+
+## 架构速览
+
+- 页面在 `src/pages/*.astro`，构建时全部静态导出（`trailingSlash: 'always'`，目录式输出）；
+- 纯内容页（首页/文章/分类/关于/番组/404）直接在 `.astro` 前置元数据里取数；
+- 重交互页（动态/朋友圈/友链/课程表/留言）是 `.astro` 壳 + `src/lib/components/pages/*.svelte` 岛（`client:load`），壳负责 SEO，岛负责交互；
+- 文章走 Astro 内容集合（`src/content.config.ts`），`render()` 出正文和标题锚点（rehype-slug）；
+- 端点在 `src/pages/`：`rss.xml.ts`、`atom.xml.ts`、`sitemap.xml.ts`、`robots.txt.ts`、`circle.json.ts`，`export const GET: APIRoute`；
+- 服务端专用代码（`#lib/posts.server.ts`、`#lib/bangumi.server.ts`、`#lib/deploy.ts`）只在 `.astro` 前置元数据和端点里导入，岛组件只接收算好的 props。
+
+## 无刷新切页（swup）
+
+`astro.config.mjs` 里 `swup()` 集成：只替换 `#swup-container`（正文）、`#swup-rail`、`#swup-drawer-rail`（导航高亮），侧栏/顶栏/页脚整站持久。过渡动画钩子是 `transition-swup-*` 类（正文 `<main>` 上），动画 CSS 在 `src/lib/styles/site.css` 末尾；`fx.js` 的内容级动效监听 `astro:page-load` / `astro:after-swap` 重新接线（自带去重标记，不会重复跑）。
 
 ## 配置文件（src/config/）
 
@@ -71,7 +84,7 @@ draft: true              # 可选，true 不会构建
 - Tailwind 颜色映射、代码块样式：`src/app.css`；
 - 小动效：`src/lib/fx.js`（深浅切换、数字落定、视差）。
 
-变体设置只在 `src/app.html` 的 `<html>` 属性上（`data-ef-*`），别处不再改颜色。
+变体设置只在 `src/layouts/Layout.astro` 的 `<html>` 属性上（`data-ef-*`），别处不再改颜色。
 
 ## 部署
 

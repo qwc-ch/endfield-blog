@@ -1,0 +1,23 @@
+---
+// 404：静态托管的兜底页（build/404.html），未匹配的路径会落到这里。
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="找不到页面" description="这个地址还没有对应的内容。" path="/404.html">
+	<div class="ef-spread">
+		<section class="ef-sheet">
+			<p class="ef-eyebrow slash">Error</p>
+			<header class="ef-sheet-head">
+				<h1 class="ef-read">找不到页面</h1>
+				<p class="ef-field">状态 404</p>
+			</header>
+			<p class="ef-empty">
+				这个地址还没有对应的内容。可能文章改名了，或者链接写错了。
+			</p>
+			<p class="ef-actions">
+				<a class="ef-btn go" href="/">回首页</a>
+				<a class="ef-btn" href="/posts/">看全部文章</a>
+			</p>
+		</section>
+	</div>
+</Layout>

@@ -4,33 +4,34 @@
 	"version": "0.0.1",
 	"type": "module",
 	"scripts": {
-		"dev": "vite dev",
-		"build": "vite build",
-		"preview": "vite preview",
-		"prepare": "svelte-kit sync || echo ''",
-		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch"
+		"dev": "astro dev",
+		"build": "astro build",
+		"preview": "astro preview",
+		"check": "astro check",
+		"astro": "astro"
 	},
-	"devDependencies": {
-		"@sveltejs/adapter-auto": "^8.0.0",
-		"@sveltejs/adapter-static": "^4.0.0",
-		"@sveltejs/kit": "^3.0.0",
-		"@sveltejs/vite-plugin-svelte": "^7.2.0",
-		"@tailwindcss/vite": "^4.3.3",
-		"@types/js-yaml": "^4.0.9",
-		"@types/node": "^26.6.5",
+	"dependencies": {
+		"@astrojs/check": "^0.9.12",
+		"@astrojs/markdown-remark": "^7.3.8",
+		"@astrojs/svelte": "9.0.1",
+		"@fontsource-variable/noto-sans-sc": "^5.3.1",
+		"@fontsource-variable/saira": "^5.3.0",
+		"@swup/astro": "^1.8.0",
+		"@waline/api": "^1.1.2",
+		"astro": "^7.3.2",
 		"ci-info": "^4.4.0",
 		"fast-xml-parser": "^5.11.2",
-		"js-yaml": "^5.5.0",
-		"lucide-svelte": "0.468.0",
+		"lucide-svelte": "^0.468.0",
 		"marked": "^18.1.1",
-		"mdsvex": "^0.12.8",
-		"playwright-core": "^1.64.1",
 		"rehype-slug": "^6.0.0",
-		"svelte": "^5.57.1",
-		"svelte-check": "^4.6.0",
+		"svelte": "^5.57.2",
 		"tailwindcss": "^4.3.3",
-		"typescript": "^6.0.3",
+		"typescript": "^6.0.3"
+	},
+	"devDependencies": {
+		"@astrojs/ts-plugin": "^1.10.12",
+		"@tailwindcss/vite": "^4.3.3",
+		"@types/node": "^26.6.5",
 		"vite": "^8.3.0"
 	},
 	"imports": {
@@ -38,10 +39,5 @@
 		"#lib/*": "./src/lib/*",
 		"#config": "./src/config/index.ts",
 		"#config/*": "./src/config/*"
-	},
-	"dependencies": {
-		"@fontsource-variable/noto-sans-sc": "^5.3.1",
-		"@fontsource-variable/saira": "^5.3.0",
-		"@waline/api": "^1.1.2"
 	}
 }

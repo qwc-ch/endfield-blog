@@ -1,0 +1,475 @@
+---
+// 全站唯一外壳。变体卡（data-ef-*）只在这里的 <html> 上设置一次，别处不再改颜色。
+// 每页的 head/SEO 通过 props 传入（原 Seo.svelte 的职责并进来了）。
+// swup 只替换 #swup-container（正文）、#swup-rail、#swup-drawer-rail（导航高亮），
+// 侧栏、顶栏、抽屉、页脚这些外壳整站持久，切页不重渲染。
+import '@fontsource-variable/saira/wdth.css';
+import '@fontsource-variable/noto-sans-sc';
+import '../app.css';
+import '#lib/styles/endfield.css';
+import '#lib/styles/site.css';
+
+import Rail from '#lib/components/Rail.svelte';
+import ThemeToggle from '#lib/components/ThemeToggle.svelte';
+import Tri from '#lib/components/Tri.svelte';
+import Analytics from '#lib/components/Analytics.svelte';
+import Announcement from '#lib/components/Announcement.svelte';
+import { footerConfig, profileConfig, siteConfig } from '#config';
+import { daysSince } from '#lib/posts';
+import { getPosts } from '#lib/posts.server';
+
+interface Props {
+	/** 页面标题，站点名会自动接在后面；首页留空 */
+	title?: string;
+	/** 页面描述，不传就用站点描述 */
+	description?: string;
+	/** 站内路径，带尾斜杠，例如 /posts/foo/ */
+	path: string;
+	type?: 'website' | 'article';
+	/** 文章发布 / 勘误日期（2026-08-19） */
+	published?: string;
+	updated?: string;
+	/** 文章标签，会并进 keywords 和结构化数据 */
+	tags?: string[];
+	/** 文章分类 */
+	section?: string;
+	/** 额外的 JSON-LD（BlogPosting、BreadcrumbList 之类），不传就不写 */
+	jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+}
+
+const {
+	title,
+	description = siteConfig.description,
+	path,
+	type = 'website',
+	published,
+	updated,
+	tags = [],
+	section,
+	jsonLd
+} = Astro.props;
+
+// 页脚要用的运行天数和文章数（预渲染时算好写进 HTML）
+const days = daysSince(siteConfig.since);
+const postCount = (await getPosts()).length;
+
+// —— head：标题、描述、canonical、分享卡片、结构化数据 ——
+const base = siteConfig.url.replace(/\/$/, '');
+const url = base + path;
+const fullTitle = title ? `${title} · ${siteConfig.title}` : siteConfig.title;
+const image = `${base}/og.png`;
+const keywords = [...new Set([...tags, ...siteConfig.keywords])].join(',');
+
+// JSON-LD 里的尖括号要转义，不然正文里出现结束标签会把整段截断
+const ld = jsonLd
+	? JSON.stringify({
+			'@context': 'https://schema.org',
+			'@graph': Array.isArray(jsonLd) ? jsonLd : [jsonLd]
+		}).replace(/</g, '\\u003c')
+	: '';
+---
+
+<!doctype html>
+<!--
+	全站唯一外壳。变体卡（data-ef-*）只在这里的 <html> 上设置一次，别处不再改颜色。
+	每页的 head/SEO 通过 props 传入（原 Seo.svelte 的职责并进来了）。
+	swup 只替换 #swup-container（正文）、#swup-rail、#swup-drawer-rail（导航高亮），
+	侧栏、顶栏、抽屉、页脚这些外壳整站持久，切页不重渲染。
+-->
+<html
+	lang="zh-CN"
+	data-ef-accent="yellow"
+	data-ef-paper="neutral"
+	data-ef-cut="standard"
+	data-ef-ground="contours"
+>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<link rel="icon" type="image/png" href="/f.png" />
+		<link rel="apple-touch-icon" href="/f.png" />
+		<!-- 先恢复上次选的深浅，避免闪一下错误的底色；公告关过的话一并记下 -->
+		<script is:inline>
+			try {
+				const t = localStorage.getItem('theme');
+				if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+				if (localStorage.getItem('announcement') === 'hidden')
+					document.documentElement.dataset.announcement = 'hidden';
+			} catch {}
+		</script>
+		<meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)" />
+
+		<title>{fullTitle}</title>
+		<meta name="description" content={description} />
+		<link rel="canonical" href={url} />
+		<meta name="keywords" content={keywords} />
+		<meta name="author" content={profileConfig.name} />
+
+		<meta property="og:type" content={type} />
+		<meta property="og:site_name" content={siteConfig.title} />
+		<meta property="og:locale" content="zh_CN" />
+		<meta property="og:title" content={fullTitle} />
+		<meta property="og:description" content={description} />
+		<meta property="og:url" content={url} />
+		<meta property="og:image" content={image} />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content={siteConfig.title} />
+
+		{type === 'article' && published && (
+			<Fragment>
+				<meta property="article:published_time" content={published} />
+				{updated && <meta property="article:modified_time" content={updated} />}
+				{section && <meta property="article:section" content={section} />}
+				{tags.map((tag) => (
+					<meta property="article:tag" content={tag} />
+				))}
+			</Fragment>
+		)}
+
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:title" content={fullTitle} />
+		<meta name="twitter:description" content={description} />
+		<meta name="twitter:image" content={image} />
+
+		<link rel="alternate" type="application/rss+xml" title={`${siteConfig.title} · RSS`} href="/rss.xml" />
+		<link rel="alternate" type="application/atom+xml" title={`${siteConfig.title} · Atom`} href="/atom.xml" />
+
+		{ld && <script type="application/ld+json" set:html={ld} is:inline />}
+	</head>
+	<body class="ef ef-contours">
+		<Tri sweep />
+		<Analytics client:load />
+
+		<!-- 移动端顶栏：站名 + 菜单键，导航收进抽屉 -->
+		<header class="topbar" id="topbar">
+			<a class="brand" href="/">{siteConfig.title}</a>
+			<button
+				class="ef-btn small go"
+				type="button"
+				data-open="nav"
+				aria-haspopup="dialog"
+				aria-controls="nav"
+			>
+				菜单
+			</button>
+		</header>
+
+		<div class="shell">
+			<div class="side">
+				<div id="swup-rail">
+					<Rail path={path} />
+				</div>
+				<div class="rail-foot">
+					<ThemeToggle />
+				</div>
+			</div>
+
+			<div class="main">
+				<Announcement client:load />
+				<!-- swup 容器：正文随切页整体替换；transition-swup-fade 是过渡动画钩子 -->
+				<main class="content transition-swup-fade" id="swup-container">
+					<slot />
+				</main>
+
+				<footer class="foot">
+					<ul class="ef-facts ef-field">
+						<li>{siteConfig.title}</li>
+						{footerConfig.showDays && <li>第 {days} 天</li>}
+						<li>{postCount} 篇</li>
+					</ul>
+					<ul class="ef-facts ef-field">
+						{profileConfig.links.map((link) => (
+							<li><a href={link.url}>{link.name}</a></li>
+						))}
+						<li><a href="/rss.xml">RSS</a></li>
+					</ul>
+					<p class="ef-field note">{footerConfig.note}</p>
+					{footerConfig.icp.text && footerConfig.icp.url && (
+						<p class="ef-field note">
+							<a href={footerConfig.icp.url} target="_blank" rel="noopener noreferrer nofollow">{footerConfig.icp.text}</a>
+						</p>
+					)}
+				</footer>
+			</div>
+		</div>
+
+		<!-- 移动端导航抽屉：从左滑出的侧边栏，内容与桌面侧栏一致 -->
+		<dialog class="ef-drawer nav-drawer" id="nav" aria-labelledby="nav-title">
+			<div class="body">
+				<header class="ef-pair" id="nav-title">
+					<span class="ef-eyebrow slash">Menu</span>
+					<span class="nav-title-text">导航</span>
+				</header>
+				<div id="swup-drawer-rail">
+					<Rail path={path} />
+				</div>
+				<div class="drawer-foot">
+					<ThemeToggle />
+					<ul class="ef-facts ef-field">
+						{footerConfig.showDays && <li>第 {days} 天</li>}
+						<li>{postCount} 篇</li>
+					</ul>
+				</div>
+			</div>
+		</dialog>
+
+		<script>
+			import { closeDialog, wireDialogs, wireParallax, wireReadouts, wireTheme } from '#lib/fx';
+
+			// 一次性接线：主题切换、抽屉开关——这些元素在 swup 容器外，整站持久。
+			wireDialogs();
+			wireTheme();
+
+			// 每次页面视图（首次加载 + swup 切页后）重新接线内容级动效：
+			// 数字落定、视差都挂在容器内换上来的新 DOM 上。
+			function wirePage() {
+				wireReadouts(document);
+				const hero = document.querySelector('[data-hero]');
+				if (hero) wireParallax(hero);
+			}
+			wirePage();
+			document.addEventListener('astro:page-load', wirePage);
+
+			// 顶栏滚动状态：页首透底露出等高线，滚动后垫回纸色。
+			// swup 切页后按新位置复核一次，别把上一页的状态带过来。
+			const topbar = document.getElementById('topbar');
+			const onScroll = () => topbar?.classList.toggle('is-scrolled', window.scrollY > 4);
+			onScroll();
+			document.addEventListener('scroll', onScroll, { passive: true });
+			document.addEventListener('astro:after-swap', onScroll);
+
+			// iOS Safari 的捏合不走 touch-action：抽屉打开时挡掉双指缩放，
+			// 免得整页连同抽屉一起被缩小（关掉抽屉后正文照常可缩放）
+			const nav = document.getElementById('nav') as HTMLDialogElement | null;
+			const blockPinch = (e: Event) => {
+				if (nav?.open) e.preventDefault();
+			};
+			document.addEventListener('gesturestart', blockPinch, { passive: false });
+
+			// 点了抽屉里的链接就收起（客户端跳转后抽屉不能再挡着页面）
+			nav?.addEventListener('click', (e) => {
+				if (nav.open && e.target instanceof Element && e.target.closest('a[href]')) {
+					void closeDialog(nav);
+				}
+			});
+		</script>
+	</body>
+</html>
+
+<style>
+	.shell {
+		display: grid;
+		grid-template-columns: 12rem minmax(0, 1fr);
+		min-height: calc(100dvh - 3px);
+	}
+	/* 侧栏是站点导航的“外壳”，不参与“全站透底”：垫回纸色，把等高线墙纸挡在栏后，
+	   别让导航条上露出会“跟着内容跑”的等高线（桌面导航与移动顶栏同等对待） */
+	.side {
+		position: sticky;
+		top: 0;
+		align-self: start;
+		display: flex;
+		flex-direction: column;
+		height: 100dvh;
+		background: var(--ef-paper);
+		border-right: 1px solid var(--ef-rule);
+	}
+	/* 侧栏底部：深浅切换和运行信息 */
+	.rail-foot {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.6rem;
+		padding: 0 1.25rem 1.25rem;
+		border-right: 1px solid var(--ef-rule);
+	}
+	.main {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	/* 正文装进 main 地标（无障碍 landmark-one-main），它自己撑满剩余高度 */
+	.content {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		min-width: 0;
+	}
+	/* 让页面内容撑开，页脚贴在底部；公告条排在内容前面，不参与撑开 */
+	.content > :global(.ef-spread),
+	.content > :global(.hero) {
+		flex: 1;
+	}
+	.foot {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.6rem;
+		padding: 1.5rem var(--ef-pad) 2.5rem;
+		border-top: 1px solid var(--ef-rule);
+		text-align: center;
+	}
+	.foot ul {
+		justify-content: center;
+		margin: 0;
+	}
+	.foot ul a {
+		color: inherit;
+	}
+	.foot ul a:hover {
+		color: var(--ef-ink);
+		text-decoration: underline;
+		text-decoration-color: var(--ef-trace);
+	}
+	.foot .note {
+		margin: 0;
+	}
+
+	/* ===== 移动端（≤1099px）：顶栏 + 侧滑抽屉 ===== */
+	.topbar {
+		display: none;
+	}
+	/* 关闭状态的抽屉必须藏起来：下移动端的 display:block 是作者样式，
+	   会盖掉浏览器默认的 dialog:not([open]) { display:none }，不补这条
+	   抽屉一进页面就会以整高左栏摊在内容上 */
+	.nav-drawer:not([open]) {
+		display: none;
+	}
+	@media (max-width: 1099px) {
+		.shell {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.side {
+			display: none;
+		}
+		.topbar {
+			position: sticky;
+			top: 0;
+			z-index: 30;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 1rem;
+			/* 上下收薄：站名和菜单键靠近上沿；再留一点呼吸，别贴死屏幕边（safe-area 保留，防刘海压字） */
+			padding: 0.5rem var(--ef-pad) 0.4375rem;
+			padding-top: calc(env(safe-area-inset-top, 0px) + 0.5rem);
+			/* 页首透底：等高线直接透出来，不垫灰底；滚动后垫回纸色保住可读性 */
+			background: transparent;
+			border-bottom: 1px solid transparent;
+		}
+		.topbar.is-scrolled {
+			background: var(--ef-paper);
+			border-bottom-color: var(--ef-rule);
+		}
+		@media (prefers-reduced-motion: no-preference) {
+			.topbar {
+				transition:
+					background-color 120ms linear,
+					border-color 120ms linear;
+			}
+		}
+		.topbar .brand {
+			font-stretch: var(--ef-wider);
+			font-weight: 800;
+			font-size: 1rem;
+			line-height: 1.15;
+			letter-spacing: 0.08em;
+			color: inherit;
+			text-decoration: none;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+		/* 顶栏菜单键字号跟站名一起放大（别用套件 small 的 0.8rem）。
+		   键块尺寸沿用套件，别自己收内边距——黄色块缩水会显得不成比例 */
+		.topbar .ef-btn {
+			font-size: 1rem;
+		}
+		/* 站名在键块旁居中会显得偏上，行盒下放 2px 和键块视觉中线对齐 */
+		.topbar .brand {
+			position: relative;
+			top: -2px;
+		}
+		.nav-drawer {
+			display: block;
+			/* 从左边缘整高滑出，与桌面侧栏同位 */
+			inset: 0 auto 0 0;
+			width: min(19rem, 86vw);
+			height: 100dvh;
+			max-height: none;
+			margin: 0;
+			/* 抽屉开着时只留给上下滚动：双指缩放会连抽屉一起缩小，禁掉 */
+			touch-action: pan-y;
+		}
+		.nav-drawer > .body {
+			display: flex;
+			flex-direction: column;
+			height: 100%;
+			padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+			border-right: 1px solid var(--ef-rule);
+			background: linear-gradient(
+				225deg,
+				transparent calc(1.6rem * var(--ef-cut-k)),
+				var(--ef-panel) calc(1.6rem * var(--ef-cut-k) + 0.5px)
+			);
+		}
+		.nav-drawer header {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 0.75rem;
+		}
+		.nav-drawer .nav-title-text {
+			margin-right: auto;
+			font-weight: 700;
+		}
+		/* 抽屉里的导航保持竖排（套件在窄屏会把它横过来），加大点击区 */
+		.nav-drawer :global(.ef-rail) {
+			flex: 1;
+			flex-direction: column;
+			align-items: stretch;
+			flex-wrap: nowrap;
+			overflow-y: auto;
+			padding: 0.25rem 0 0.75rem;
+			border: 0;
+		}
+		.nav-drawer :global(.ef-rail .brand) {
+			display: none;
+		}
+		.nav-drawer :global(.ef-rail a:not(.brand)) {
+			padding: 0.7rem 1.25rem;
+			font-size: 1.05rem;
+		}
+		.drawer-foot {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 0.75rem;
+			padding: 0.85rem 1.25rem 0;
+			border-top: 1px solid var(--ef-rule);
+		}
+	}
+
+	/* 抽屉进出：从左擦入/擦出（mech 曲线），退出约为进入的 2/3 */
+	@media (prefers-reduced-motion: no-preference) {
+		.nav-drawer[open] > .body {
+			animation: nav-in 300ms var(--ef-mech) both;
+		}
+		/* is-closing 由 fx.js 运行时添加，框架编译看不见，用 :global 保住 */
+		.nav-drawer:global(.is-closing) > .body {
+			animation: nav-out 200ms var(--ef-mech) both;
+		}
+	}
+	@keyframes nav-in {
+		from {
+			transform: translateX(-100%);
+		}
+	}
+	@keyframes nav-out {
+		to {
+			transform: translateX(-100%);
+		}
+	}
+</style>

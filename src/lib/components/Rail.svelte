@@ -1,10 +1,13 @@
 <script lang="ts">
 	// 侧栏导航：当前项是整块黄色。窄屏时自动横过来。
-	import { page } from '$app/state';
+	// 当前路径由布局传入（每页服务端渲染各自的 aria-current，
+	// swup 切页时侧栏容器一起替换，高亮跟着页面走）。
 	import { navConfig, siteConfig } from '#config';
 
+	let { path = '/' }: { path?: string } = $props();
+
 	const here = (href: string) =>
-		href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href.replace(/\/$/, ''));
+		href === '/' ? path === '/' : path.startsWith(href.replace(/\/$/, ''));
 </script>
 
 <nav class="ef-rail" aria-label="主导航">

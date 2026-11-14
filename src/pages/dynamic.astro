@@ -1,0 +1,11 @@
+---
+// 动态页外壳：正文是浏览器端拉 Memos 的 Svelte island，SEO 信息在这里给。
+import Layout from '../layouts/Layout.astro';
+import DynamicPage from '#lib/components/pages/DynamicPage.svelte';
+import { siteConfig } from '#config';
+import { deployTarget } from '#lib/deploy';
+---
+
+<Layout title="动态" description={`${siteConfig.title}的动态与随手记。`} path="/dynamic/">
+	<DynamicPage {deployTarget} client:load />
+</Layout>

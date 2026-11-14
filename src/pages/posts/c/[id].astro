@@ -1,0 +1,90 @@
+---
+// 分类文章列表：每个分类预渲染一个静态页面。
+import Layout from '../../../layouts/Layout.astro';
+import Records from '#lib/components/Records.svelte';
+import Built from '#lib/components/Built.svelte';
+import { catId, formatNumber, formatPostDate, groupByYear } from '#lib/posts';
+import { categoryListOf, getPosts, totalWordsOf } from '#lib/posts.server';
+import { deployTarget } from '#lib/deploy';
+
+export async function getStaticPaths() {
+	const posts = await getPosts();
+	const categoryList = categoryListOf(posts);
+	// params 用原始分类名（Astro 自己做 URL 编码，文件名和路由都会正确处理）
+	return categoryList.map((c) => ({ params: { id: c.name }, props: { category: c.name } }));
+}
+
+const { category } = Astro.props;
+const posts = await getPosts();
+const categoryList = categoryListOf(posts);
+const totalWords = totalWordsOf(posts);
+const list = posts.filter((p) => p.category === category);
+const groups = groupByYear(list);
+---
+
+<Layout
+	title={`${category} · 文章`}
+	description={`分类「${category}」下的全部文章，共 ${list.length} 篇。`}
+	path={`/posts/c/${catId(category)}/`}
+>
+	<div class="ef-spread">
+		<section class="ef-sheet">
+			<p class="ef-crumb ef-field"><a href="/posts/">全部文章</a><span>{category}</span></p>
+			<header class="ef-sheet-head">
+				<h1 class="ef-read">{category}</h1>
+				<p class="ef-field">共 {list.length} 篇</p>
+			</header>
+
+			<p class="filters ef-actions">
+				<a class="ef-chip" href="/posts/">全部 <span class="n">{posts.length}</span></a>
+				{categoryList.map((cat) => (
+					<a
+						class:list={['ef-chip', { 'is-active': cat.name === category }]}
+						aria-current={cat.name === category ? 'page' : undefined}
+						href={`/posts/c/${catId(cat.name)}/`}
+					>
+						{cat.name} <span class="n">{cat.count}</span>
+					</a>
+				))}
+			</p>
+
+			{list.length === 0 ? (
+				<p class="ef-empty">这个分类下还没有文章。写好后会按发布顺序编号，列在这里。</p>
+			) : (
+				groups.map((group) => (
+					<Fragment key={group.year}>
+						<h2 class="ef-group-head">
+							<span>{group.year}</span>
+							<span class="ef-field">{group.posts.length} 篇</span>
+						</h2>
+						<Records posts={group.posts} />
+					</Fragment>
+				))
+			)}
+		</section>
+
+		<aside class="ef-margin">
+			<h2 class="ef-pair"><span class="ef-eyebrow">Stats</span><span>统计</span></h2>
+			<ul class="ef-ledger">
+				<li>
+					<span>本分类字数</span>
+					<span class="ef-field">{formatNumber(list.reduce((s, p) => s + p.words, 0))} 字</span>
+				</li>
+				<li><span>全站字数</span><span class="ef-field">{formatNumber(totalWords)} 字</span></li>
+				{list[0] && (
+					<li><span>最新一篇</span><span class="ef-field">{formatPostDate(list[0].published)}</span></li>
+				)}
+			</ul>
+			<Built target={deployTarget} />
+		</aside>
+	</div>
+</Layout>
+
+<style>
+	.filters {
+		margin-top: 1.25rem;
+	}
+	.ef-margin :global(a) {
+		color: inherit;
+	}
+</style>

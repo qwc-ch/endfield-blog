@@ -1,17 +1,6 @@
-// 内容层：读取 src/content/posts 下的 markdown 文章。
-// 编号、字数、阅读时长、分类全部从文件本身算出来，不手写。
-
-import { postConfig } from '#config';
-
-export interface PostFrontmatter {
-	title: string;
-	published: string;
-	updated?: string;
-	description?: string;
-	tags?: string[];
-	category?: string;
-	draft?: boolean;
-}
+// 内容层的类型与纯函数（浏览器也能 import）：格式化、字数统计、路径换算。
+// 文章数据本身在 posts.server.ts：构建时从内容集合读取，
+// 只有 .astro 页面 / 布局 / 端点这类服务端代码可以 import 它，别放进客户端组件。
 
 export interface Post {
 	/** 文件名去掉 .md，即 URL */
@@ -29,83 +18,16 @@ export interface Post {
 	words: number;
 	/** 阅读时长（分钟） */
 	minutes: number;
-	/** mdsvex 编译出的 Svelte 组件 */
-	component: unknown;
 }
 
-type MdModule = { metadata?: PostFrontmatter; default: unknown };
-
-const compiled = import.meta.glob<MdModule>('/src/content/posts/*.md', { eager: true });
-const raws = import.meta.glob<string>('/src/content/posts/*.md', {
-	query: '?raw',
-	import: 'default',
-	eager: true
-});
-
 /** 正文字数：去掉头注和代码块后，汉字按字数，连续的英文字母数字按词数 */
-function countWords(file: string): number {
+export function countWords(file: string): number {
 	const body = file.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '');
 	const clean = body.replace(/```[\s\S]*?```/g, ' ').replace(/`[^`]*`/g, ' ');
 	const cjk = clean.match(/[\u3400-\u9fff\uf900-\ufaff\u3040-\u30ff]/g)?.length ?? 0;
 	const latin = clean.match(/[A-Za-z0-9]+/g)?.length ?? 0;
 	return cjk + latin;
 }
-
-const slugOf = (path: string) => path.split('/').pop()!.replace(/\.md$/, '');
-
-/** 头注里的日期：js-yaml 会把 2026-10-16 解析成 Date，统一转回 yyyy-mm-dd */
-const iso = (v: unknown): string => {
-	if (v instanceof Date) return v.toISOString().slice(0, 10);
-	return String(v ?? '').slice(0, 10);
-};
-
-const built = Object.entries(compiled).map(([path, mod]) => {
-	const fm: PostFrontmatter = mod.metadata ?? ({} as PostFrontmatter);
-	const file = raws[path] ?? '';
-	const words = countWords(file);
-	return {
-		slug: slugOf(path),
-		no: 0,
-		title: String(fm.title ?? slugOf(path)),
-		published: iso(fm.published),
-		updated: fm.updated ? iso(fm.updated) : undefined,
-		description: String(fm.description ?? ''),
-		tags: fm.tags ?? [],
-		category: String(fm.category ?? '未分类'),
-		draft: Boolean(fm.draft),
-		words,
-		minutes: Math.max(1, Math.ceil(words / postConfig.wordsPerMinute)),
-		component: mod.default
-	} satisfies Post;
-});
-
-// 按发布日期从早到晚排序，早的编号小
-built.sort((a, b) => a.published.localeCompare(b.published) || a.slug.localeCompare(b.slug));
-built.forEach((p, i) => (p.no = i + 1));
-
-/** 全部已发布文章，新的在前 */
-export const posts: Post[] = built.filter((p) => !p.draft).sort((a, b) => b.no - a.no);
-
-export function getPost(slug: string): Post | undefined {
-	return posts.find((p) => p.slug === slug);
-}
-
-/** 上一篇（更早）和下一篇（更新） */
-export function getAdjacent(slug: string): { prev?: Post; next?: Post } {
-	const i = posts.findIndex((p) => p.slug === slug);
-	if (i === -1) return {};
-	return { prev: posts[i + 1], next: posts[i - 1] };
-}
-
-/** 分类和数量，按数量从多到少 */
-export const categoryList: { name: string; count: number }[] = [...posts.reduce((m, p) => {
-	m.set(p.category, (m.get(p.category) ?? 0) + 1);
-	return m;
-}, new Map<string, number>())]
-	.map(([name, count]) => ({ name, count }))
-	.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-
-export const totalWords = posts.reduce((s, p) => s + p.words, 0);
 
 /** 分类名 → URL 里用的编码 */
 export const catId = (name: string) => encodeURIComponent(name);

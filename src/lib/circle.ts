@@ -130,7 +130,7 @@ export async function aggregateCircle(friends: CircleFriend[]): Promise<CircleDa
 	const articles = results
 		.flat()
 		.sort((a, b) => b.created.localeCompare(a.created))
-		.map((a, i) => ({ ...a }));
+		.map((a) => ({ ...a }));
 	const ok = friends.filter((_, i) => results[i].length > 0).length;
 
 	return {

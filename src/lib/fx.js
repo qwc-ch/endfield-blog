@@ -71,10 +71,18 @@ export function scramble(el, ms = 360) {
 // On open, readouts settle one after another; the whole run stays under a
 // second however many there are (stagger shrinks to fit 180ms).
 export function wireReadouts(root = document) {
-  const load = [...root.querySelectorAll('[data-fx-load]')];
+  // 布局会在每次页面视图后重跑这段（swup 切页换上新 DOM）；
+  // 打过标记的元素直接跳过，避免重复接线重复跑动画。
+  const load = [...root.querySelectorAll('[data-fx-load]')].filter((el) => {
+    if (el.dataset.fxLoadWired) return false;
+    el.dataset.fxLoadWired = '1';
+    return true;
+  });
   const gap = load.length > 1 ? Math.min(40, 180 / (load.length - 1)) : 0;
   load.forEach((el, i) => setTimeout(() => scramble(el, 600), 120 + i * gap));
   root.querySelectorAll('[data-fx-host]').forEach((host) => {
+    if (host.dataset.fxHostWired) return;
+    host.dataset.fxHostWired = '1';
     const key = host.dataset.fxHost;
     const run = () => (key ? root.querySelectorAll(`[data-fx-of="${key}"]`) : host.querySelectorAll('[data-fx]')).forEach((el) => scramble(el));
     host.addEventListener('pointerenter', run);

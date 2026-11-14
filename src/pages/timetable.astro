@@ -1,0 +1,15 @@
+---
+// 课表页外壳：时钟/单双周切换是浏览器交互，正文做成 Svelte island。
+import Layout from '../layouts/Layout.astro';
+import TimetablePage from '#lib/components/pages/TimetablePage.svelte';
+import { semester } from '#lib/timetable';
+import { deployTarget } from '#lib/deploy';
+---
+
+<Layout
+	title="课程表"
+	description={`${semester.term} · ${semester.startDate} 起，共 ${semester.totalWeeks} 周。`}
+	path="/timetable/"
+>
+	<TimetablePage {deployTarget} client:load />
+</Layout>

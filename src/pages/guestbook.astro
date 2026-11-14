@@ -1,0 +1,12 @@
+---
+// 留言页外壳：群聊式聊天室是重交互组件，正文做成 Svelte island；
+// guestbook-chat.css 由组件自己引入，样式顺序不变。
+import Layout from '../layouts/Layout.astro';
+import GuestbookPage from '#lib/components/pages/GuestbookPage.svelte';
+import { siteConfig } from '#config';
+import { deployTarget } from '#lib/deploy';
+---
+
+<Layout title="留言" description={`给${siteConfig.title}留句话。`} path="/guestbook/">
+	<GuestbookPage {deployTarget} client:load />
+</Layout>

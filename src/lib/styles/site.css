@@ -35,3 +35,22 @@
 	--primary: var(--ef-ink);
 	--line-divider: var(--ef-rule);
 }
+
+/* swup 无刷新切页：正文容器的过渡。
+   @swup/astro 的 animationClass 是 'transition-swup-'（避开 Tailwind 的
+   transition-* 工具类），离开时 swup 给 <html> 加 is-animating，容器淡出；
+   换上新内容后去掉 is-animating，容器淡回。短促、机械，和套件动效同速。 */
+html.is-changing .transition-swup-fade {
+	transition:
+		opacity 160ms cubic-bezier(0.7, 0, 0.2, 1),
+		transform 160ms cubic-bezier(0.7, 0, 0.2, 1);
+}
+html.is-animating .transition-swup-fade {
+	opacity: 0;
+	transform: translateY(0.4rem);
+}
+@media (prefers-reduced-motion: reduce) {
+	html.is-changing .transition-swup-fade {
+		transition: none;
+	}
+}

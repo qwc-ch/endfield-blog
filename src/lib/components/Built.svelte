@@ -7,7 +7,7 @@
 
 <h2 class="ef-pair"><span class="ef-eyebrow">Built</span><span>构建</span></h2>
 <ul class="ef-ledger">
-	<li><span>框架</span><span class="ef-field">SvelteKit（Vite）</span></li>
+	<li><span>框架</span><span class="ef-field">Astro（Vite）</span></li>
 	<li><span>样式</span><span class="ef-field">Tailwind CSS</span></li>
 	<li><span>字体</span><span class="ef-field">Saira / 思源黑体</span></li>
 	<li><span>部署</span><span class="ef-field">{target}</span></li>
