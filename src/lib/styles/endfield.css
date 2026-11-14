@@ -42,9 +42,9 @@
   /* type. Endfield pairs a wide, geometric Latin face (labels, figures, often
      upper case) with a plain Chinese sans in several weights. Saira stands in
      for the Latin side: its width axis goes up to 125%. */
-  --ef-font-ui: 'Saira Variable', 'Saira', 'Noto Sans SC Variable', 'Noto Sans SC', sans-serif;
+  --ef-font-ui: 'Saira Variable', 'Saira Var Fallback', 'Noto Sans SC Variable', 'Noto Sans SC Fallback', sans-serif;
   /* what people read: the same Chinese sans, lighter and with more leading */
-  --ef-font-text: 'Noto Sans SC Variable', 'Noto Sans SC', sans-serif;
+  --ef-font-text: 'Noto Sans SC Variable', 'Noto Sans SC Fallback', sans-serif;
   /* code only */
   --ef-font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Code', Consolas, monospace;
   /* how wide the Latin face is set: fields a little wide, labels and the
@@ -861,36 +861,6 @@ a.ef-record:is(:hover, :focus-visible) > * {
   color: var(--ef-on-signal);
 }
 
-/* ---------- 8. the console voice ---------- */
-
-/* The command bar: dark in both themes, so the yellow block of "where you are"
-   reads the same everywhere. */
-
-.ef-cmdbar .brand {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  padding-block: 0.6rem;
-  font-stretch: var(--ef-wider);
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.ef-cmdbar .count {
-  position: absolute;
-  top: 0.35rem;
-  right: 0.3rem;
-  min-width: 1.4em;
-  padding: 0 0.3em;
-  background: var(--ef-signal);
-  color: var(--ef-on-signal);
-  outline: 2px solid #161616;
-  font-size: 0.66rem;
-  font-weight: 700;
-  text-align: center;
-}
-
 /* A console page's name: heavy, with a hatched band beside it. */
 
 /* A panel: a plate on the paper with a heavy ink tab on its top edge, which
@@ -902,18 +872,6 @@ a.ef-record:is(:hover, :focus-visible) > * {
    Put .lead-right (or .lead-left) on a panel; set --lead to its length. */
 
 /* Big figures, three to a panel. Pointing at one drives yellow under it. */
-
-/* Rows of work inside a panel, edge to edge. */
-
-.ef-rows .meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.2rem 0.9rem;
-  font-family: var(--ef-font-ui);
-  font-stretch: var(--ef-wide);
-  font-size: 0.75rem;
-  color: var(--ef-ink-2);
-}
 
 /* ---------- 9. forms ---------- */
 
@@ -945,7 +903,9 @@ a.ef-record:is(:hover, :focus-visible) > * {
     transform: none;
   }}
 @keyframes ef-stroke{from {
-    background-size: 0% 100%;
+    clip-path: inset(0 100% 0 0);
+  }to {
+    clip-path: inset(0 -5% 0 0);
   }}
 @keyframes ef-power{from {
     opacity: 0;
@@ -994,78 +954,8 @@ a.ef-record:is(:hover, :focus-visible) > * {
     animation: none !important;
   }}
 
-/* ---------- 11. the dial (built by dial.js) ---------- */
-
-.ef-dial .seg.is-here .plate {
-  fill: var(--ef-ink);
-}
-.ef-dial .seg.is-here :is(.zh, .en) {
-  fill: var(--ef-panel);
-}
-.ef-dial .seg.is-alert .plate {
-  stroke-width: 3;
-}
-.ef-dial .flag {
-  fill: var(--ef-signal);
-  stroke: var(--ef-on-signal);
-}
-
-.ef-dial .seg:is(:hover, :focus-visible) .plate {
-  fill: var(--ef-signal);
-}
-.ef-dial .seg:is(:hover, :focus-visible) :is(.zh, .en) {
-  fill: var(--ef-on-signal);
-}
-.ef-dial .seg:is(:hover, :focus-visible) :is(.lock, .beam) {
-  stroke-dashoffset: 0;
-}
-.ef-dial .seg:focus-visible {
-  outline: none;
-}
-
-.ef-dial .gauge .track {
-  stroke: var(--ef-chip);
-}
-
-/* a reading that is nearly full: the arc goes to the colour of "here", with a yellow label */
-
-.ef-dial .gauge .flag {
-  fill: var(--ef-signal);
-  stroke: none;
-}
-@media (prefers-reduced-motion: no-preference){.ef-dial .seg {
-    animation: ef-assemble 360ms var(--ef-snap) backwards;
-    animation-delay: calc(var(--i) * 45ms + 80ms);
-    transform-box: view-box;
-    transform-origin: 300px 300px;
-  }}
-@keyframes ef-assemble{from {
-    opacity: 0;
-    transform: scale(0.94);
-  }}
-
 /* ---------- 12. app parts: phone screens, H5, PWA ----------
-   The same parts as the Flutter kit (templates/flutter), for the web. */
-
-/* Top bar: no fill, not centred, no shadow. Eyebrow + bold Chinese, a hairline
-   below, at most one or two text buttons on the right. */
-
-.ef-topbar > .ef-pair {
-  margin-right: auto;
-}
-.ef-topbar .ef-pair > :last-child {
-  font-size: 1.25rem;
-}
-/* the back key: a small cut square, not a round icon button */
-
-/* Bottom tab bar: 3 to 5 items, words not just icons; the current one is a
-   whole yellow block with a cut corner. */
-
-/* keep content clear of a fixed tab bar */
-
-@media (min-width: 600px){/* tablets: the tab bar stands up along the left edge */}
-
-/* Side rail for the reading page: stacked nav, "// EN" over Chinese, the
+   The same parts as the Flutter kit (templates/flutter), for the web. *//* Side rail for the reading page: stacked nav, "// EN" over Chinese, the
    current item a whole yellow block. Below 1100px it lies down as a top bar. */
 .ef-rail {
   display: flex;
@@ -1143,27 +1033,6 @@ a.ef-record:is(:hover, :focus-visible) > * {
 
 /* Settings row: name and a line of help on the left, the control on the right. */
 
-/* Mechanical progress: 24 cells, lit cells yellow, a padded readout.
-   <div class="ef-progress" role="progressbar" aria-valuenow="63" style="--p: 0.63">
-     <span class="ef-eyebrow">Syncing / 同步中</span><span class="ef-field">063%</span><i></i>
-   </div>
-   Add .is-unknown when there is no figure: a run of yellow cells walks left to right. */
-
-.ef-progress > .ef-field {
-  color: var(--ef-ink);
-}
-
-/* Skeleton: plain chip blocks while something loads. No shimmer. */
-.ef-skeleton {
-  display: block;
-  height: 1em;
-  background: var(--ef-chip);
-}
-.ef-skeleton.line {
-  height: 0.8rem;
-  margin: 0.45rem 0;
-}
-
 /* Bottom sheet and dialog, on <dialog>. Open with showModal(); fx.js
    wireDialogs() runs the open and close motion and handles Esc.
    Sheet: top-left corner cut, a hatch band with a grabber, eyebrow + title.
@@ -1193,21 +1062,7 @@ a.ef-record:is(:hover, :focus-visible) > * {
 .ef-drawer > .body {
   padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
   background: linear-gradient(135deg, transparent calc(1.6rem * var(--ef-cut-k)), var(--ef-panel) calc(1.6rem * var(--ef-cut-k) + 0.5px));
-}
-.ef-drawer .grab {
-  display: grid;
-  place-items: center;
-  height: 18px;
-  margin-left: 1.6rem;
-  background: var(--ef-hatch);
-}
-.ef-drawer .grab::after {
-  content: '';
-  width: 40px;
-  height: 4px;
-  background: var(--ef-ink);
-}
-.ef-drawer header {
+}.ef-drawer header {
   padding: 0.75rem var(--ef-pad) 0.5rem;
 }
 .ef-drawer .ef-pair > :last-child {
@@ -1258,14 +1113,6 @@ a.ef-record:is(:hover, :focus-visible) > * {
     #161616;
   color: #ededed;
   font-weight: 600;
-}
-
-/* A data table: eyebrow head, hairlines between rows, figures right-aligned
-   in tabular figures, no zebra stripes. */
-
-.ef-table :is(th, td).num {
-  text-align: right;
-  font-stretch: var(--ef-wide);
 }
 
 /* Bars: grey columns; the one pointed at, or marked .is-here, turns to the

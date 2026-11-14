@@ -1,0 +1,47 @@
+/* 字体回退桥（font fallback bridge）。
+   网络字体（@fontsource-variable 的 Saira / Noto Sans SC）用 font-display: swap：
+   字体没到时先用本机字体排版，到了再换装——两次排版度量不一致就会把已经排好的
+   版面顶得跳动（PageSpeed 里移动端 CLS 0.217 的来源）。
+   这里用 @font-face 度量覆盖把本机回退字体的行盒校准成网络字体的度量，
+   让"换装"前后占位一致：行高、基线、全角字宽都不再变。
+   度量取自字体文件本身（head/hhea/OS-2 表，upem 归一）：
+     Saira Variable        asc 1.135 / desc 0.439 / gap 0
+     Noto Sans SC Variable asc 1.160 / desc 0.288 / gap 0（Windows/macOS 的
+     系统中文字体行盒与此不同，这正是中文换装会跳的原因）
+   注意规范细节：ascent-override 等百分比作用于"size-adjust 缩放后的 em"，
+   所以换算时要除以 size-adjust。 */
+
+@font-face {
+  font-family: 'Saira Var Fallback';
+  src:
+    local('Arial'),
+    local('Liberation Sans'),
+    local('Roboto'),
+    local('Helvetica Neue'),
+    local('Segoe UI'),
+    local('DejaVu Sans');
+  /* 套件里 Saira 恒配 font-stretch: 112%（--ef-wide），本机字体没有 wdth 轴，
+     把这一档烘焙进 size-adjust。锚点取数字宽度（Saira 数字均值 0.6035em × 1.12
+     对 Arial 系等宽数字 0.5562em）——卡片上的巨型编号正是最大的偏移源。 */
+  size-adjust: 121.5%;
+  ascent-override: 93.4%;
+  descent-override: 36.1%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Noto Sans SC Fallback';
+  src:
+    local('PingFang SC'),
+    local('Microsoft YaHei'),
+    local('Noto Sans CJK SC'),
+    local('Source Han Sans SC'),
+    local('Noto Sans CJK JP'),
+    local('WenQuanYi Micro Hei'),
+    local('Droid Sans Fallback');
+  /* 中外文字体全角字宽都是 1em，不缩放；只校准行盒（1.16em/0.288em）。 */
+  size-adjust: 100%;
+  ascent-override: 116%;
+  descent-override: 28.8%;
+  line-gap-override: 0%;
+}

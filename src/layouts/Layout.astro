@@ -5,9 +5,15 @@
 // 侧栏、顶栏、抽屉、页脚这些外壳整站持久，切页不重渲染。
 import '@fontsource-variable/saira/wdth.css';
 import '@fontsource-variable/noto-sans-sc';
+import '#lib/styles/font-fallback.css';
 import '../app.css';
 import '#lib/styles/endfield.css';
 import '#lib/styles/site.css';
+
+// 首屏 UI 字体（Saira 宽体拉丁）预加载：原本要等 CSS 下载解析后才被发现，
+// 在关键路径上多绕一圈；预加载让它和首屏绘制并行，回退字体换装大多发生在
+// 首绘之前，CLS 里的字体抖动就看不到了。
+import sairaLatinUrl from '@fontsource-variable/saira/files/saira-latin-wdth-normal.woff2?url';
 
 import Rail from '#lib/components/Rail.svelte';
 import ThemeToggle from '#lib/components/ThemeToggle.svelte';
@@ -85,7 +91,10 @@ const ld = jsonLd
 >
 	<head>
 		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+		<!-- 缩放保持可用（WCAG 1.4.4 / Lighthouse a11y 的 meta-viewport 审计）：
+		     user-scalable=no / maximum-scale<5 会被判失败。viewport-fit 保留刘海安全区。 -->
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<link rel="preload" as="font" type="font/woff2" crossorigin href={sairaLatinUrl} />
 		<link rel="icon" type="image/png" href="/f.png" />
 		<link rel="apple-touch-icon" href="/f.png" />
 		<!-- 先恢复上次选的深浅，避免闪一下错误的底色；公告关过的话一并记下 -->
@@ -240,10 +249,7 @@ const ld = jsonLd
 			document.addEventListener('scroll', onScroll, { passive: true });
 			document.addEventListener('astro:after-swap', onScroll);
 
-			// iOS Safari 忽略 viewport 的 user-scalable=no，捏合也不走 touch-action：
-			// 在 gesturestart 上无条件拦掉双指缩放，页面和抽屉打开时都不能再缩小
 			const nav = document.getElementById('nav') as HTMLDialogElement | null;
-			document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
 
 			// 点了抽屉里的链接就收起（客户端跳转后抽屉不能再挡着页面）
 			nav?.addEventListener('click', (e) => {
