@@ -3,6 +3,13 @@
 	只放"这个站对套件的微调"，每条写清楚为什么。
 */
 
+/* 移动端禁捏合缩放：pan-x/pan-y 只留滚动，双指捏合交给 viewport meta
+   （Android）和 gesturestart 拦截（iOS Safari）一起兜底，
+   页面和抽屉打开时都不再被缩小。 */
+html {
+	touch-action: pan-x pan-y;
+}
+
 /* 字标是中文站名：套件的行高 0.84 按拉丁大写调的，汉字墨迹超出行框，
    顶和底会被入场动画留下的裁切切掉。放宽行高，给汉字留完整空间。 */
 .ef-wordmark,
