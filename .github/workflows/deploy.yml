@@ -53,37 +53,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
         with:
-          version: 12
-          run_install: false
+          name: site-build
+          path: build/
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          cache: 'pnpm'
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      # 和 Firefly 一样走 Vercel CLI 的 prebuilt 流程：先拉项目配置，本地构建，
-      # 再把 .vercel/output 原样推上去（不在 Vercel 端重复 pnpm install 的猜测）
-      - name: Pull Vercel project config
-        run: npx vercel@57 pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
-        env:
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-
-      - name: Build for Vercel
-        run: npx vercel@57 build --prod --token=${{ secrets.VERCEL_TOKEN }}
-        env:
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-
+      # 纯静态站：直接把 build/ 传给 Vercel，不在 CI 里跑 vercel build
+      # （避免项目设置里 Node 版本与 CLI 不一致导致的版本校验失败）
       - name: Deploy to Vercel
-        run: npx vercel@57 deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
+        run: npx vercel@57 deploy build/ --prod --yes --token=${{ secrets.VERCEL_TOKEN }}
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
