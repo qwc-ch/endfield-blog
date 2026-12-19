@@ -8,10 +8,10 @@ import { resolve } from 'node:path';
 import { bangumiConfig, type BgmCategory, type BgmItem } from './bangumi';
 
 /** API 镜像地址，按顺序尝试，最后用官方站兜底。
- *  api.bangumi.pro 是 Firefly 配置里的镜像，常被重置；
- *  api.bangumi.lat 是当前在用的公共镜像（原 bangumi.lol / bangumi.one 改名）。 */
+ *  api.bgm.lat 是 Firefly 配置里在用的社区镜像（原 bangumi.lol / bangumi.one 改名）；
+ *  api.bangumi.pro 常被重置，留作备用；官方 api.bgm.tv 最后兜底。 */
 const API_URLS = [
-	'https://api.bangumi.lat',
+	'https://api.bgm.lat',
 	'https://api.bangumi.pro',
 	'https://api.bgm.tv'
 ];

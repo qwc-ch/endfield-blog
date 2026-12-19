@@ -25,3 +25,4 @@ vite.config.ts.timestamp-*
 .shots*/
 .circle-cache.json
 .bangumi-cache.json
+.env*
