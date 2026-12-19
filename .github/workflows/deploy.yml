@@ -59,10 +59,16 @@ jobs:
           name: site-build
           path: build/
 
-      # 纯静态站：直接把 build/ 传给 Vercel，不在 CI 里跑 vercel build
-      # （避免项目设置里 Node 版本与 CLI 不一致导致的版本校验失败）
+      # 纯静态站：把 build/ 包装成 Vercel 的 prebuilt 输出（.vercel/output/static），
+      # 再 deploy --prebuilt，Vercel 云端就完全跳过 pnpm build / Node 版本校验。
+      - name: Prepare Vercel prebuilt output
+        run: |
+          mkdir -p .vercel/output
+          cp -r build .vercel/output/static
+          printf '{"version":3,"routes":[{"handle":"filesystem"}]}\n' > .vercel/output/config.json
+
       - name: Deploy to Vercel
-        run: npx vercel@57 deploy build/ --prod --yes --token=${{ secrets.VERCEL_TOKEN }}
+        run: npx vercel@57 deploy --prebuilt --prod --yes --token=${{ secrets.VERCEL_TOKEN }}
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
