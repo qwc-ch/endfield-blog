@@ -4,6 +4,7 @@ import Layout from '../layouts/Layout.astro';
 import Records from '#lib/components/Records.svelte';
 import Ticker from '#lib/components/Ticker.svelte';
 import Built from '#lib/components/Built.svelte';
+import DioramaStage from '#lib/components/DioramaStage.svelte';
 import { catId, daysSince, formatNo, formatNumber, formatPostDate } from '#lib/posts';
 import { categoryListOf, getPosts, totalWordsOf } from '#lib/posts.server';
 import { profileConfig, siteConfig } from '#config';
@@ -51,7 +52,7 @@ const ld = [
 			<span><b data-fx-load>{formatNumber(totalWords)}</b> 字</span>
 		</p>
 
-		<h1 class="ef-wordmark" style="--ef-wordmark: clamp(2.75rem, 7.5vw, 6rem)">
+		<h1 class="ef-wordmark">
 			<span class="solid ef-in-drive">{siteConfig.title}</span>
 			<span class="hollow ef-in-drive" style="animation-delay: 140ms" aria-hidden="true">{siteConfig.titleLatin}</span>
 		</h1>
@@ -82,6 +83,11 @@ const ld = [
 			</div>
 			<figcaption class="ef-plate">最新发布，点开就读。</figcaption>
 		</figure>
+
+		<!-- 桌面端立体总图（移动端 CSS 隐藏且组件内部不加载 3D） -->
+		<div class="hero-3d">
+			<DioramaStage client:load />
+		</div>
 
 		<Ticker posts={posts.slice(0, 6)} />
 	</section>
@@ -137,6 +143,7 @@ const ld = [
 		color: var(--ef-rule);
 	}
 	.hero > :global(.ef-wordmark) {
+		--ef-wordmark: clamp(2.75rem, 7.5vw, 6rem);
 		grid-column: 1;
 		align-self: end;
 		margin-top: 2rem;
@@ -170,6 +177,11 @@ const ld = [
 	}
 	.hero > :global(.ef-ticker) {
 		grid-column: 1 / -1;
+	}
+
+	/* 3D 舞台默认完全隐藏：移动端保持原首屏画框，也不占布局 */
+	.hero-3d {
+		display: none;
 	}
 
 	/* 画框里的主视觉：最新一篇的编号、标题和字段 */
@@ -231,6 +243,72 @@ const ld = [
 			grid-row: auto;
 			height: 18rem;
 			margin: 0 calc(var(--ef-pad) + 1rem) 2.25rem var(--ef-pad);
+		}
+	}
+
+	/* ---------- 桌面端（≥1100px）：YHMX 立体总图首屏 ---------- */
+	@media (min-width: 1100px) {
+		.hero {
+			position: relative;
+			grid-template-columns: minmax(0, 42%) minmax(0, 58%);
+			grid-template-rows: auto auto 1fr auto;
+			min-height: clamp(38rem, calc(100dvh - 3px), 46rem);
+		}
+		.hero > :global(.meta) {
+			grid-row: 1;
+			position: relative;
+			z-index: 3;
+		}
+		.hero > :global(.ef-wordmark) {
+			--ef-wordmark: clamp(2.6rem, 4.6vw, 4.8rem);
+			grid-row: 2;
+			position: relative;
+			z-index: 3;
+			margin-top: 1.75rem;
+			pointer-events: none;
+		}
+		.copy {
+			grid-row: 3;
+			position: relative;
+			z-index: 3;
+			align-self: start;
+			padding-top: 1.5rem;
+		}
+		/* 3D 首帧就绪前，右侧保留原来的最新文章画框（零 CLS 兜底） */
+		.hero > :global(.ef-frame) {
+			grid-row: 1 / 4;
+			position: relative;
+			z-index: 2;
+			transition: opacity 160ms var(--ef-mech);
+		}
+		.hero[data-diorama='ready'] > :global(.ef-frame) {
+			opacity: 0;
+			visibility: hidden;
+			pointer-events: none;
+		}
+		.hero > :global(.ef-ticker) {
+			grid-row: 4;
+			position: relative;
+			z-index: 4;
+		}
+		.hero-3d {
+			display: block;
+			position: absolute;
+			inset: 0;
+			z-index: 1;
+			opacity: 0;
+			visibility: hidden;
+		}
+		.hero[data-diorama='ready'] .hero-3d {
+			opacity: 1;
+			visibility: visible;
+			transition: opacity 240ms var(--ef-mech);
+		}
+		@media (prefers-reduced-motion: reduce) {
+			.hero-3d,
+			.hero > :global(.ef-frame) {
+				transition: none;
+			}
 		}
 	}
 </style>

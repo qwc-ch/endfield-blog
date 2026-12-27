@@ -20,5 +20,5 @@
 		}
 	},
 	"include": [".astro/types.d.ts", "src/**/*", "astro.config.mjs"],
-	"exclude": ["dist", "build", "src/lib/fx.js", "src/lib/styles/contours/draw-contours.mjs"]
+	"exclude": ["dist", "build", "src/lib/fx.js", "src/lib/diorama", "src/lib/styles/contours/draw-contours.mjs"]
 }
